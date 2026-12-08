@@ -56,7 +56,9 @@ static void print_usage(const char * prog) {
             "  --max-batch <n>         Concurrent requests batched on the GPU (default: 1)\n"
             "  --no-fa                 Disable flash attention\n"
             "  --clamp-fp16            Clamp hidden states to FP16 range\n"
-            "  --codec-chunk-dur <f>   Codec decode chunk duration in seconds, wav responses (default: 24.0)\n",
+            "  --codec-chunk-dur <f>   Codec decode chunk duration in seconds, wav responses (default: 24.0)\n"
+            "  --lora <safetensors>    PEFT LoRA adapter on the talker, applied at run time\n"
+            "  --lora-scale <f>        Adapter scale, its alpha / r (default: 1.0)\n",
             prog);
 }
 
@@ -80,6 +82,8 @@ int main(int argc, char ** argv) {
     // Chunk sentinel : qt_init resolves a non positive value to the
     // library default.
     float         codec_chunk_dur = 0.0f;
+    const char *  lora_path       = NULL;
+    float         lora_scale      = 1.0f;
 
     for (int i = 1; i < argc; i++) {
         const char * arg = argv[i];
@@ -103,6 +107,10 @@ int main(int argc, char ** argv) {
             clamp_fp16 = true;
         } else if (!std::strcmp(arg, "--max-batch") && i + 1 < argc) {
             max_batch = std::atoi(argv[++i]);
+        } else if (!std::strcmp(arg, "--lora") && i + 1 < argc) {
+            lora_path = argv[++i];
+        } else if (!std::strcmp(arg, "--lora-scale") && i + 1 < argc) {
+            lora_scale = (float) std::atof(argv[++i]);
         } else if (!std::strcmp(arg, "--codec-chunk-dur") && i + 1 < argc) {
             codec_chunk_dur = (float) std::atof(argv[++i]);
         } else {
@@ -129,6 +137,8 @@ int main(int argc, char ** argv) {
     iparams.max_batch       = max_batch;
     iparams.codec_chunk_sec = codec_chunk_dur;
     iparams.device          = device;
+    iparams.lora_path       = lora_path;
+    iparams.lora_scale      = lora_scale;
 
     struct qt_context * q = qt_init(&iparams);
     if (!q) {
